@@ -159,8 +159,26 @@
 约束：
 
 - 首期坚持模块化单体，不提前拆成微服务。
+- 后端工程默认采用 `Maven` 多模块：`apps/api` 为父工程，`boot` 为启动模块，业务域模块独立建模与测试。
 - 模块之间通过应用服务与领域事件协作，不做随意跨模块直接访问。
 - 不为了“云原生”口号引入超出团队运维能力的中间件组合。
+
+### 3.1.1 `Maven` 多模块工程
+
+后端构建方式统一采用 `Maven` 多模块，而不是把全部代码长期堆在单个 `pom.xml` 里。
+
+原因：
+
+- 更适合把 `common`、启动装配和业务域模块拆开治理。
+- 能让模块依赖、测试范围和发布装配边界更清晰。
+- 既保留单应用部署体验，又为后续受控拆分预留工程演进空间。
+
+约束：
+
+- `apps/api` 只作为父工程与聚合根目录，不承载全部业务代码。
+- `boot` 模块负责运行时配置、Spring Boot 启动、Flyway 与模块装配。
+- 业务模块统一放在 `modules/*` 下，并在模块内继续保持 `api / application / domain / infrastructure` 四层边界。
+- 共享能力只放在 `common` 或受控契约中，不以跨模块直接引用基础设施实现替代边界设计。
 
 ### 3.2 `Spring Web` + `Bean Validation`
 
@@ -332,7 +350,7 @@
 本项目建议采用以下稳定组合，作为后续工程实现的统一基线：
 
 - **前端：** `Vue 3` + `TypeScript` + `Vite` + `PrimeVue` + `AG Grid` + `Vue Router` + `Pinia` + `Axios`
-- **后端：** `Java 21` + `Spring Boot 3` + `Spring Security` + `MyBatis` + `MapStruct` + `PostgreSQL` + `Flyway`
+- **后端：** `Java 21` + `Spring Boot 3` + `Maven` 多模块 + `Spring Security` + `MyBatis` + `MapStruct` + `PostgreSQL` + `Flyway`
 - **测试与协同：** `Vitest` / `Playwright` + `JUnit 5` / `Testcontainers` + `springdoc-openapi`
 
 这套组合与当前文档中的高密度界面、模块化单体、分层扩展、权限收口和 PostgreSQL 扩展字段策略是相互一致的，适合作为首期可落地、后续可演进的统一技术基线。

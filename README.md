@@ -1,13 +1,13 @@
 # Ader Next
 
-`Ader Next` 是基于 `Vue 3 + Vite + PrimeVue + Spring Boot 3` 的 ERP MVP 单仓项目。
+`Ader Next` 是基于 `Vue 3 + Vite + PrimeVue + Spring Boot 3` 的 ERP MVP 单仓项目，后端工程基线采用 **Maven 多模块 + 单应用部署**。
 
 ## 当前状态
 
 当前已完成 `Week 1 / Phase 0` 的第一批代码骨架：
 
 - `apps/web`：前端主应用骨架，包含登录页、主壳层、权限路由与占位页面
-- `apps/api`：后端主应用骨架，包含统一返回体、`traceId`、认证接口与菜单快照接口
+- `apps/api`：后端聚合工程骨架，文档基线采用 `boot + common + modules/*` 多模块组织；当前已包含统一返回体、`traceId`、认证接口与菜单快照接口
 - `infra/docker`：本地 PostgreSQL 编排模板
 - `scripts/dev`：本地启动辅助脚本
 
@@ -16,7 +16,7 @@
 ```text
 apps/
   web/        # Vue 3 + Vite + PrimeVue 主应用
-  api/        # Spring Boot 3 主应用
+  api/        # Spring Boot 3 后端聚合工程（boot/common/modules/*）
 infra/
   docker/     # 本地依赖模板
 scripts/
@@ -24,6 +24,13 @@ scripts/
   db/         # 数据库辅助脚本
 openspec/     # OpenSpec 变更与规格
 ```
+
+## 后端工程约定
+
+- `apps/api` 作为后端父工程，统一承载依赖版本、模块聚合和构建入口
+- `boot` 模块负责 Spring Boot 启动、配置装配、Flyway 迁移和运行时资源
+- `common` 模块负责跨模块共享能力，业务模块统一放在 `modules/*`
+- 工程形态采用多模块，部署形态仍保持单应用，不提前拆微服务
 
 ## 运行要求
 
@@ -49,6 +56,8 @@ npm run dev
 cd apps/api
 mvn spring-boot:run
 ```
+
+> 当前仓库代码仍可按以上方式直接启动；完成多模块拆分后，统一从 `boot` 模块执行 `mvn -pl boot -am spring-boot:run`。
 
 ## 本地演示账号
 

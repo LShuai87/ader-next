@@ -14,81 +14,93 @@
 
 本文档解决以下问题：
 
-1. 后端项目包结构如何组织。  
+1. 后端多模块工程与模块内包结构如何组织。  
 2. `api` / `application` / `domain` / `infrastructure` 四层分别做什么。  
 3. `Request`、`Command`、`Query`、`DO`、`Entity`、`Response` 如何命名和流转。  
 4. 事务、权限、异常、日志、审计、测试应该落在哪一层。  
 5. 哪些做法明确禁止，避免后期演变为“控制器胖、服务乱、Mapper 万能、跨模块直连”。  
 
-本项目后端统一采用：**按业务模块划分包结构 + DDD 分层约束 + 读写适度分离（CQRS-lite）**。
+本项目后端统一采用：**多模块工程聚合 + 模块内 DDD 分层约束 + 读写适度分离（CQRS-lite）**。
 
 ---
 
 ## 2. 总体组织原则
 
-### 2.1 按业务模块组织，而不是全局按技术分层堆目录
+### 2.1 先按工程模块拆分，再在模块内按业务域分层
 
-后端包结构优先按业务域拆分，例如：
+后端工程结构优先按 `Maven` 模块拆分，再在业务模块内部保持 `api / application / domain / infrastructure` 四层边界。
 
-- `sales`
-- `purchase`
-- `inventory`
-- `settlement`
-- `masterdata`
-- `identity`
-- `workflow`
-- `audit`
+推荐工程模块：
 
-不建议使用以下全局平铺结构作为主结构：
+- `boot`
+- `common`
+- `modules/identity`
+- `modules/masterdata`
+- `modules/sales`
+- `modules/purchase`
+- `modules/inventory`
+- `modules/settlement`
+- `modules/workflow`
+- `modules/audit`
 
-- `controller/`
-- `service/`
-- `mapper/`
-- `entity/`
-- `dto/`
+不建议使用以下方式作为主结构：
 
-因为这种结构在 ERP 项目中会让跨模块边界很快失控，后续难以识别“哪段代码属于哪个业务能力”。
+- 在 `apps/api` 里只保留一个承载全部业务代码的单模块工程
+- 全局平铺 `controller/`
+- 全局平铺 `service/`
+- 全局平铺 `mapper/`
+- 全局平铺 `entity/`
+- 全局平铺 `dto/`
 
-### 2.2 推荐包结构
+因为这种结构在 ERP 项目中会让跨模块边界很快失控，后续难以识别“哪段代码属于哪个业务能力”，也不利于测试、依赖和装配边界治理。
+
+### 2.2 推荐工程结构
 
 ```text
-com.ader.erp
-├─ common
-│  ├─ config
-│  ├─ exception
-│  ├─ security
-│  ├─ observability
-│  ├─ response
-│  └─ util
-├─ sales
-│  ├─ api
-│  │  ├─ request
-│  │  ├─ response
-│  │  └─ SalesOrderController
-│  ├─ application
-│  │  ├─ command
-│  │  ├─ query
-│  │  ├─ service
-│  │  └─ assembler
-│  ├─ domain
-│  │  ├─ model
-│  │  ├─ service
-│  │  ├─ event
-│  │  └─ repository
-│  └─ infrastructure
-│     ├─ persistence
-│     │  ├─ dataobject
-│     │  ├─ mapper
-│     │  └─ repository
-│     ├─ query
-│     │  ├─ mapper
-│     │  └─ view
-│     └─ external
-└─ inventory
-   └─ ...
+apps/api/
+├─ pom.xml
+├─ boot/
+│  └─ src/main/java/com/ader/erp/boot/
+│     └─ AderApiApplication.java
+├─ common/
+│  └─ src/main/java/com/ader/erp/common/
+│     ├─ config
+│     ├─ exception
+│     ├─ security
+│     ├─ observability
+│     ├─ response
+│     └─ util
+└─ modules/
+   ├─ sales/
+   │  └─ src/main/java/com/ader/erp/sales/
+   │     ├─ api
+   │     │  ├─ request
+   │     │  ├─ response
+   │     │  └─ SalesOrderController
+   │     ├─ application
+   │     │  ├─ command
+   │     │  ├─ query
+   │     │  ├─ service
+   │     │  └─ assembler
+   │     ├─ domain
+   │     │  ├─ model
+   │     │  ├─ service
+   │     │  ├─ event
+   │     │  └─ repository
+   │     └─ infrastructure
+   │        ├─ persistence
+   │        │  ├─ dataobject
+   │        │  ├─ mapper
+   │        │  └─ repository
+   │        ├─ query
+   │        │  ├─ mapper
+   │        │  └─ view
+   │        └─ external
+   └─ inventory/
+      └─ ...
 ```
 
-### 2.3 `common` 层的边界
+### 2.3 `common` 模块的边界
 
 `common` 只能放真正跨模块复用的公共能力，例如：
 
@@ -193,12 +205,15 @@ com.ader.erp
 
 依赖方向应满足：
 
-- `api -> application`
-- `application -> domain`
-- `application -> domain.repository` / `query gateway interface`
-- `infrastructure -> domain`
-- `infrastructure -> application` 只允许在实现应用层声明的端口接口时出现受控依赖
-- `domain` 不能依赖 `api`、`application`、`infrastructure`
+- 工程模块级：`boot -> common + modules/*`
+- 工程模块级：`modules/* -> common`
+- 工程模块级：业务模块之间仅允许通过受控契约依赖，禁止直接依赖对方基础设施实现
+- 模块内分层：`api -> application`
+- 模块内分层：`application -> domain`
+- 模块内分层：`application -> domain.repository` / `query gateway interface`
+- 模块内分层：`infrastructure -> domain`
+- 模块内分层：`infrastructure -> application` 只允许在实现应用层声明的端口接口时出现受控依赖
+- 模块内分层：`domain` 不能依赖 `api`、`application`、`infrastructure`
 
 ### 4.2 跨模块调用规则
 
@@ -602,7 +617,7 @@ com.ader.erp
 
 本项目后端统一采用以下开发约束：
 
-- **组织方式：** 按业务模块拆分，而不是全局技术分层平铺。
+- **组织方式：** 先按多模块工程聚合，再在模块内按业务域拆分，而不是全局技术分层平铺。
 - **架构方式：** `api`、`application`、`domain`、`infrastructure` 四层清晰分责。
 - **建模方式：** 命令走领域模型，查询走读模型，采用适度 CQRS。
 - **数据访问：** `Repository` 表达业务语义，`Mapper` 表达 SQL 细节。
