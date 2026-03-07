@@ -1,0 +1,30 @@
+# Node
+node_modules/
+apps/web/node_modules/
+apps/web/dist/
+apps/web/.vite/
+
+# Java
+apps/api/target/
+*.class
+*.log
+
+# Environment
+.env
+.env.*
+!.env.example
+apps/web/.env.local
+apps/api/.env.local
+
+# IDE
+.idea/
+.vscode/
+*.iml
+
+# OS
+.DS_Store
+Thumbs.db
+
+# Build caches
+coverage/
+.tmp/

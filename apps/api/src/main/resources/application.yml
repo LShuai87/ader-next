@@ -1,0 +1,24 @@
+spring:
+  application:
+    name: ader-next-api
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  security:
+    jwt:
+      secret: ${APP_SECURITY_JWT_SECRET:ReplaceWithAtLeast32CharactersSecretKey}
+      issuer: ${APP_SECURITY_JWT_ISSUER:ader-next}
+      ttl-minutes: ${APP_SECURITY_JWT_TTL_MINUTES:480}
+
+logging:
+  level:
+    root: INFO
+    com.ader.erp: INFO
