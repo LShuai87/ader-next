@@ -9,11 +9,11 @@ import java.util.Optional;
 import org.springframework.stereotype.Repository;
 
 @Repository
-public class JdbcDemoUserRepository implements DemoUserRepository {
+public class MybatisDemoUserRepository implements DemoUserRepository {
 
-  private final JdbcIdentityQuerySupport querySupport;
+  private final MybatisIdentityQuerySupport querySupport;
 
-  public JdbcDemoUserRepository(JdbcIdentityQuerySupport querySupport) {
+  public MybatisDemoUserRepository(MybatisIdentityQuerySupport querySupport) {
     this.querySupport = querySupport;
   }
 
@@ -27,7 +27,7 @@ public class JdbcDemoUserRepository implements DemoUserRepository {
     return querySupport.findAccountByUserId(userId).map(this::toAccount);
   }
 
-  private DemoUserAccount toAccount(JdbcIdentityQuerySupport.AccountRecord accountRecord) {
+  private DemoUserAccount toAccount(MybatisIdentityQuerySupport.AccountRecord accountRecord) {
     List<String> roleCodes = querySupport.loadRoleCodes(accountRecord.userId());
     MenuSnapshot menuSnapshot = querySupport.loadMenuSnapshot(accountRecord.userId());
 
