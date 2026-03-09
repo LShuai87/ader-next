@@ -7,7 +7,7 @@
 当前已完成 `Week 1 / Phase 0` 的第一批代码骨架：
 
 - `apps/web`：前端主应用骨架，包含登录页、主壳层、权限路由与占位页面
-- `apps/api`：后端聚合工程骨架，文档基线采用 `boot + common + modules/*` 多模块组织；当前已包含统一返回体、`traceId`、认证接口与菜单快照接口
+- `apps/api`：后端多模块聚合工程，已按 `boot + common + modules/identity` 落下骨架，并包含统一返回体、`traceId`、认证接口与菜单快照接口
 - `infra/docker`：本地 PostgreSQL 编排模板
 - `scripts/dev`：本地启动辅助脚本
 
@@ -47,17 +47,38 @@ openspec/     # OpenSpec 变更与规格
 ```powershell
 cd apps/web
 npm install
+Copy-Item .env.dev.example .env.dev
 npm run dev
 ```
+
+前端环境变量按 `Vite mode` 约定加载：
+
+- `npm run dev` -> `.env.dev`
+- `npm run dev:test` -> `.env.test`
+- `npm run dev:pre` -> `.env.pre`
+- `npm run build:test` -> `.env.test`
+- `npm run build:pre` -> `.env.pre`
+
+如需保留个人机器差异，可额外创建 `.env.<mode>.local`，该文件不会进入版本控制。
 
 ## 启动后端
 
 ```powershell
-cd apps/api
-mvn spring-boot:run
+$env:JAVA_HOME='你的 JDK 21 路径'
+$env:DB_USERNAME='你的数据库账号'
+$env:DB_PASSWORD='你的数据库密码'
+$env:APP_SECURITY_JWT_SECRET='本地开发用至少 32 位密钥'
+pwsh ./scripts/dev/start-api.ps1
 ```
 
-> 当前仓库代码仍可按以上方式直接启动；完成多模块拆分后，统一从 `boot` 模块执行 `mvn -pl boot -am spring-boot:run`。
+如需直接更新本地数据库并执行认证/菜单冒烟，可运行：
+
+```powershell
+$env:JAVA_HOME='你的 JDK 21 路径'
+$env:DB_USERNAME='你的数据库账号'
+$env:DB_PASSWORD='你的数据库密码'
+pwsh ./scripts/dev/smoke-auth.ps1 -EnsureDatabase -DbName ader_next_smoke
+```
 
 ## 本地演示账号
 
