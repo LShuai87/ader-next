@@ -1,0 +1,5 @@
+spring:
+  application:
+    name: ader-next-api-dev
+  flyway:
+    locations: classpath:db/migration,classpath:db/migration-devtest

@@ -1,0 +1,32 @@
+spring:
+  application:
+    name: ader-next-api
+  flyway:
+    locations: classpath:db/migration
+  datasource:
+    url: jdbc:postgresql://${DB_HOST:127.0.0.1}:${DB_PORT:5432}/${DB_NAME:ader_next}
+    username: ${DB_USERNAME:postgres}
+    password: ${DB_PASSWORD:postgres}
+    hikari:
+      maximum-pool-size: ${DB_POOL_SIZE:10}
+
+server:
+  port: ${SERVER_PORT:8080}
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info
+
+app:
+  security:
+    jwt:
+      secret: ${APP_SECURITY_JWT_SECRET:ReplaceWithAtLeast32CharactersSecretKey}
+      issuer: ${APP_SECURITY_JWT_ISSUER:ader-next}
+      ttl-minutes: ${APP_SECURITY_JWT_TTL_MINUTES:480}
+
+logging:
+  level:
+    root: INFO
+    com.ader.erp: INFO
