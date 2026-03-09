@@ -18,3 +18,19 @@ declare module '*.vue' {
   const component: DefineComponent<Record<string, never>, Record<string, never>, unknown>
   export default component
 }
+
+type AppPageType = 'workspace' | 'list' | 'detail' | 'form' | 'report' | 'flow'
+
+declare module 'vue-router' {
+  interface RouteMeta {
+    title?: string
+    description?: string
+    requiresAuth?: boolean
+    pageType?: AppPageType
+    domainKey?: string
+    navKey?: string
+    breadcrumb?: string[]
+    pagePermCode?: string
+    hiddenInTabs?: boolean
+  }
+}

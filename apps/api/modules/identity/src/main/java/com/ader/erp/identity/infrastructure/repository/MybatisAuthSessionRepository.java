@@ -10,6 +10,8 @@ import java.util.List;
 import java.util.Optional;
 import java.util.Set;
 import org.springframework.stereotype.Repository;
+import org.springframework.transaction.annotation.Propagation;
+import org.springframework.transaction.annotation.Transactional;
 
 @Repository
 public class MybatisAuthSessionRepository implements AuthSessionRepository {
@@ -26,7 +28,7 @@ public class MybatisAuthSessionRepository implements AuthSessionRepository {
   }
 
   @Override
-  public void save(AuthSession session) {
+  public void save(AuthSession session, String clientIpHash, String userAgentHash) {
     Instant now = Instant.now();
     authSessionMapper.insertSession(
         session.getSessionId(),
@@ -35,11 +37,14 @@ public class MybatisAuthSessionRepository implements AuthSessionRepository {
         toOffsetDateTime(session.getIssuedAt()),
         toOffsetDateTime(session.getIssuedAt()),
         toOffsetDateTime(session.getAbsoluteExpireAt()),
+        clientIpHash,
+        userAgentHash,
         Optional.ofNullable(TraceIdHolder.getTraceId()).orElse("trace-" + now.toEpochMilli())
     );
   }
 
   @Override
+  @Transactional(propagation = Propagation.REQUIRES_NEW)
   public Optional<AuthSession> findActiveById(String sessionId) {
     OffsetDateTime now = toOffsetDateTime(Instant.now());
     authSessionMapper.expireSession(sessionId, now);

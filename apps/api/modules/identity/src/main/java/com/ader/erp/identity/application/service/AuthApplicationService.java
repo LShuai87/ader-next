@@ -1,5 +1,7 @@
 package com.ader.erp.identity.application.service;
 
+import com.ader.erp.common.audit.AuditRequestContext;
+import com.ader.erp.common.audit.SecurityAuditService;
 import com.ader.erp.common.config.JwtProperties;
 import com.ader.erp.common.exception.ApiException;
 import com.ader.erp.common.security.AppPrincipal;
@@ -34,32 +36,64 @@ public class AuthApplicationService {
   private final PasswordEncoder passwordEncoder;
   private final JwtTokenService jwtTokenService;
   private final JwtProperties jwtProperties;
+  private final SecurityAuditService securityAuditService;
 
   public AuthApplicationService(
       DemoUserRepository demoUserRepository,
       AuthSessionRepository authSessionRepository,
       PasswordEncoder passwordEncoder,
       JwtTokenService jwtTokenService,
-      JwtProperties jwtProperties
+      JwtProperties jwtProperties,
+      SecurityAuditService securityAuditService
   ) {
     this.demoUserRepository = demoUserRepository;
     this.authSessionRepository = authSessionRepository;
     this.passwordEncoder = passwordEncoder;
     this.jwtTokenService = jwtTokenService;
     this.jwtProperties = jwtProperties;
+    this.securityAuditService = securityAuditService;
   }
 
   @Transactional
-  public LoginResponse login(LoginRequest request) {
+  public LoginResponse login(LoginRequest request, AuditRequestContext requestContext) {
+    long startedAt = System.nanoTime();
+
     DemoUserAccount account = demoUserRepository.findByOrgCodeAndUsername(request.orgCode(), request.username())
-        .orElseThrow(() -> new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_UNAUTHORIZED", "账号或密码错误"));
+        .orElseThrow(() -> loginFailure(
+            null,
+            request,
+            requestContext,
+            "INVALID_CREDENTIALS",
+            startedAt,
+            HttpStatus.UNAUTHORIZED,
+            "AUTH_UNAUTHORIZED",
+            "账号或密码错误"
+        ));
 
     if (!passwordEncoder.matches(request.password(), account.encodedPassword())) {
-      throw new ApiException(HttpStatus.UNAUTHORIZED, "AUTH_UNAUTHORIZED", "账号或密码错误");
+      throw loginFailure(
+          account.currentOrg().id(),
+          request,
+          requestContext,
+          "INVALID_CREDENTIALS",
+          startedAt,
+          HttpStatus.UNAUTHORIZED,
+          "AUTH_UNAUTHORIZED",
+          "账号或密码错误"
+      );
     }
 
     if (!"ENABLED".equals(account.status())) {
-      throw new ApiException(HttpStatus.FORBIDDEN, "AUTH_FORBIDDEN", "账号已停用");
+      throw loginFailure(
+          account.currentOrg().id(),
+          request,
+          requestContext,
+          "ACCOUNT_DISABLED",
+          startedAt,
+          HttpStatus.FORBIDDEN,
+          "AUTH_FORBIDDEN",
+          "账号已停用"
+      );
     }
 
     Instant issuedAt = Instant.now();
@@ -78,10 +112,11 @@ public class AuthApplicationService {
         issuedAt,
         expiresAt
     );
-    authSessionRepository.save(session);
+    authSessionRepository.save(session, requestContext.clientIpHash(), requestContext.userAgentHash());
 
     AppPrincipal principal = session.toPrincipal();
     String accessToken = jwtTokenService.generateToken(principal, issuedAt, expiresAt);
+    securityAuditService.recordLoginSuccess(principal, requestContext, elapsedMillis(startedAt));
 
     return new LoginResponse(
         accessToken,
@@ -96,7 +131,7 @@ public class AuthApplicationService {
     );
   }
 
-  @Transactional(readOnly = true)
+  @Transactional
   public CurrentUserResponse getCurrentUser(AppPrincipal principal) {
     DemoUserAccount account = loadAccount(principal.userId());
     AuthSession session = authSessionRepository.findActiveById(principal.sessionId())
@@ -133,8 +168,10 @@ public class AuthApplicationService {
   }
 
   @Transactional
-  public void logout(AppPrincipal principal) {
+  public void logout(AppPrincipal principal, AuditRequestContext requestContext) {
+    long startedAt = System.nanoTime();
     authSessionRepository.invalidate(principal.sessionId());
+    securityAuditService.recordLogoutSuccess(principal, requestContext, elapsedMillis(startedAt));
   }
 
   private DemoUserAccount loadAccount(Long userId) {
@@ -156,5 +193,30 @@ public class AuthApplicationService {
         node.pagePermCode(),
         children
     );
+  }
+
+  private ApiException loginFailure(
+      Long orgId,
+      LoginRequest request,
+      AuditRequestContext requestContext,
+      String reasonCode,
+      long startedAt,
+      HttpStatus httpStatus,
+      String errorCode,
+      String message
+  ) {
+    securityAuditService.recordLoginFailure(
+        orgId,
+        request.orgCode(),
+        request.username(),
+        reasonCode,
+        requestContext,
+        elapsedMillis(startedAt)
+    );
+    return new ApiException(httpStatus, errorCode, message);
+  }
+
+  private long elapsedMillis(long startedAt) {
+    return Math.max(0L, (System.nanoTime() - startedAt) / 1_000_000L);
   }
 }

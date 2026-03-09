@@ -1,7 +1,7 @@
 export type AppEnv = 'dev' | 'test' | 'pre'
 
 const defaultEnv: AppEnv = 'dev'
-const fallbackApiBaseUrl = 'http://localhost:8080'
+const fallbackApiBaseUrl = 'http://127.0.0.1:8080'
 const fallbackFileBaseUrl = `${fallbackApiBaseUrl}/files`
 
 function readAppEnv(value: string | undefined): AppEnv {

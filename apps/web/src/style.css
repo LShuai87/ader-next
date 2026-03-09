@@ -1,7 +1,7 @@
 :root {
   color: #1f2937;
   background: #f5f7fb;
-  font-family: Inter, 'Segoe UI', system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+  font-family: Inter, 'PingFang SC', 'Hiragino Sans GB', 'Microsoft YaHei', 'Noto Sans SC', sans-serif;
   line-height: 1.5;
   font-weight: 400;
 }
@@ -12,7 +12,7 @@
 
 body {
   margin: 0;
-  min-width: 1200px;
+  min-width: 320px;
   min-height: 100vh;
   background: #f5f7fb;
 }
@@ -29,6 +29,7 @@ a {
 .app-shell {
   display: grid;
   grid-template-columns: 280px 1fr;
+  min-width: 1200px;
   min-height: 100vh;
 }
 
@@ -121,37 +122,6 @@ a {
 
 .app-shell__content {
   padding: 1.5rem;
-}
-
-.login-view {
-  display: grid;
-  place-items: center;
-  min-height: 100vh;
-  padding: 2rem;
-  background: radial-gradient(circle at top, #dbeafe 0%, #f5f7fb 48%, #eef2ff 100%);
-}
-
-.login-view__card {
-  width: min(420px, 100%);
-}
-
-.login-view__form {
-  display: flex;
-  flex-direction: column;
-  gap: 1rem;
-}
-
-.login-view__tips code {
-  display: inline-block;
-  padding: 0.125rem 0.375rem;
-  border-radius: 6px;
-  background: #eef2ff;
-}
-
-.field-block {
-  display: flex;
-  flex-direction: column;
-  gap: 0.5rem;
 }
 
 .dashboard-grid {

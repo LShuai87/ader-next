@@ -21,6 +21,8 @@ interface AuthSessionMapper {
         issued_at,
         last_seen_at,
         absolute_expire_at,
+        client_ip_hash,
+        user_agent_hash,
         trace_id
       ) values (
         #{sessionId},
@@ -30,6 +32,8 @@ interface AuthSessionMapper {
         #{issuedAt},
         #{lastSeenAt},
         #{absoluteExpireAt},
+        #{clientIpHash},
+        #{userAgentHash},
         #{traceId}
       )
       """)
@@ -40,6 +44,8 @@ interface AuthSessionMapper {
       @Param("issuedAt") OffsetDateTime issuedAt,
       @Param("lastSeenAt") OffsetDateTime lastSeenAt,
       @Param("absoluteExpireAt") OffsetDateTime absoluteExpireAt,
+      @Param("clientIpHash") String clientIpHash,
+      @Param("userAgentHash") String userAgentHash,
       @Param("traceId") String traceId
   );
 

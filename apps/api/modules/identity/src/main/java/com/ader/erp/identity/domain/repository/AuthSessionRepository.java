@@ -5,7 +5,7 @@ import java.util.Optional;
 
 public interface AuthSessionRepository {
 
-  void save(AuthSession session);
+  void save(AuthSession session, String clientIpHash, String userAgentHash);
 
   Optional<AuthSession> findActiveById(String sessionId);
 
